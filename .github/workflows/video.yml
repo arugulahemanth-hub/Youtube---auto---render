@@ -1,0 +1,23 @@
+name: Render Video
+on:
+  repository_dispatch:
+    types: [render-video]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Audio & Visual
+        run: |
+          curl -L "${{ github.event.client_payload.audio_url }}" -o audio.mp3
+          curl -L "${{ github.event.client_payload.video_url }}" -o bg.mp4
+
+      - name: Render with Cinematic Effects (FFmpeg)
+        run: |
+          ffmpeg -stream_loop -1 -i bg.mp4 -i audio.mp3 -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,zoompan=z='min(zoom+0.0005,1.15)':d=1:s=1080x1920,fade=t=in:st=0:d=1" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest output.mp4
+
+      - name: Upload Video Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-video
+          path: output.mp4
